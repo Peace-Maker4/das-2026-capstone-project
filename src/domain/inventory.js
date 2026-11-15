@@ -3,155 +3,208 @@
 // The API (Build 4) uses src/services/ and src/repositories/ instead. This file
 // stays for `npm run demo` and shares its input rules via validation.js.
 
-import { newId, referenceCode } from './ids.js';
-import { Queue } from './waitlistQueue.js';
+
+
+import { newId, newReference } from './ids.js';
 import { DomainError } from './errors.js';
-import { summarizeEvent } from './eventSearch.js';
-import {
-  MAX_TICKETS_PER_BOOKING,
-  assertSeatsAvailable,
-  requireDate,
-  requireQuantity,
-  requireText,
-  requireWholeNumber,
-  seatsLeft,
-} from './validation.js';
+import { Queue } from './waitlistQueue.js';
 
-export { MAX_TICKETS_PER_BOOKING, seatsLeft };
-
-// Bookings in these states are holding seats. A cancelled one is not.
-const HOLDS_SEATS = new Set(['pending', 'paid']);
-
+// Creates storage for events and bookings.
 export function createStore() {
   return {
-    events: new Map(), // eventId -> event
-    tiers: new Map(), // tierId -> tier
-    bookings: new Map(), // bookingId -> booking
-    bookingsByReference: new Map(), // reference -> booking  (hash map = O(1) lookup)
-    waitlists: new Map(), // tierId -> Queue
+    events: new Map(),
+    bookingsByReference: new Map()
   };
 }
 
-function getTier(store, tierId) {
-  const tier = store.tiers.get(tierId);
-  if (!tier) throw new DomainError('NOT_FOUND', 'Ticket tier not found');
-  return tier;
-}
+// Creates a new event.
+export function createEvent(store, { name }) {
+  if (!name || typeof name !== 'string') {
+    throw new DomainError('Event name is required.', 'VALIDATION');
+  }
 
-function getEvent(store, eventId) {
-  const event = store.events.get(eventId);
-  if (!event) throw new DomainError('NOT_FOUND', 'Event not found');
-  return event;
-}
-
-export function createEvent(store, { title, city, venue = '', startsAt, organizerId }) {
   const event = {
     id: newId(),
-    organizerId,
-    title: requireText(title, 'Title'),
-    city: requireText(city, 'City'),
-    venue: String(venue).trim(),
-    startsAt: requireDate(startsAt, 'startsAt'),
-    status: 'draft',
-    tierIds: [],
+    name,
+    tiers: new Map()
   };
+
   store.events.set(event.id, event);
+
   return event;
 }
 
-export function addTier(store, eventId, { name, priceCents, capacity }) {
-  const event = getEvent(store, eventId);
+// Adds a ticket tier to an event.
+export function addTier(store, eventId, { name, priceKobo, capacity }) {
+  const event = store.events.get(eventId);
+
+  if (!event) {
+    throw new DomainError('Event not found.', 'NOT_FOUND');
+  }
+
+  if (!name || typeof name !== 'string') {
+    throw new DomainError('Tier name is required.', 'VALIDATION');
+  }
+
+  if (!Number.isSafeInteger(priceKobo) || priceKobo < 0) {
+    throw new DomainError(
+      'Ticket price must be a non-negative whole number of kobo.',
+      'VALIDATION'
+    );
+  }
+
+  if (!Number.isSafeInteger(capacity) || capacity < 1) {
+    throw new DomainError(
+      'Capacity must be a positive whole number.',
+      'VALIDATION'
+    );
+  }
 
   const tier = {
     id: newId(),
-    eventId,
-    name: requireText(name, 'Tier name'),
-    // Money is ALWAYS whole cents. 0.1 + 0.2 !== 0.3 in floating point.
-    priceCents: requireWholeNumber(priceCents, 'priceCents', 0),
-    capacity: requireWholeNumber(capacity, 'capacity', 1),
+    name,
+    priceKobo,
+    capacity,
     sold: 0,
+    waitlist: new Queue()
   };
-  store.tiers.set(tier.id, tier);
-  store.waitlists.set(tier.id, new Queue());
-  event.tierIds.push(tier.id);
+
+  event.tiers.set(tier.id, tier);
+
   return tier;
 }
 
-export function publishEvent(store, eventId) {
-  const event = getEvent(store, eventId);
-  if (event.tierIds.length === 0) {
-    throw new DomainError('INVALID_STATE', 'Add at least one ticket tier before publishing');
+// Books tickets if enough seats are available.
+export function bookTickets(store, eventId, tierId, attendeeName, quantity) {
+  const event = store.events.get(eventId);
+
+  if (!event) {
+    throw new DomainError('Event not found.', 'NOT_FOUND');
   }
-  event.status = 'published';
-  return event;
-}
 
-// What the public event list is built from. Drafts are hidden unless asked for.
-export function listEventSummaries(store, { publishedOnly = true } = {}) {
-  return [...store.events.values()]
-    .filter((event) => !publishedOnly || event.status === 'published')
-    .map((event) => summarizeEvent(event, event.tierIds.map((id) => store.tiers.get(id))));
-}
+  const tier = event.tiers.get(tierId);
 
-export function bookTickets(store, tierId, userId, quantity) {
-  const tier = getTier(store, tierId);
-  requireQuantity(quantity);
-  assertSeatsAvailable(tier, quantity);
+  if (!tier) {
+    throw new DomainError('Ticket tier not found.', 'NOT_FOUND');
+  }
 
-  tier.sold += quantity;
+  if (!attendeeName || typeof attendeeName !== 'string') {
+    throw new DomainError('Attendee name is required.', 'VALIDATION');
+  }
 
-  let reference;
-  do {
-    reference = referenceCode();
-  } while (store.bookingsByReference.has(reference));
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 10) {
+    throw new DomainError(
+      'You can book between 1 and 10 tickets.',
+      'VALIDATION'
+    );
+  }
+
+  const available = tier.capacity - tier.sold;
+
+  // Do not change inventory if the booking cannot be fulfilled.
+  if (available < quantity) {
+    throw new DomainError('Not enough tickets available.', 'SOLD_OUT');
+  }
+
+  const totalPriceKobo = tier.priceKobo * quantity;
+
+  if (!Number.isSafeInteger(totalPriceKobo)) {
+    throw new DomainError('Total ticket price is too large.', 'VALIDATION');
+  }
+
+  let reference = newReference();
+
+  while (store.bookingsByReference.has(reference)) {
+    reference = newReference();
+  }
 
   const booking = {
     id: newId(),
     reference,
-    userId,
+    eventId,
     tierId,
+    attendeeName,
     quantity,
-    amountCents: tier.priceCents * quantity,
-    status: 'pending',
-    createdAt: new Date().toISOString(),
+    totalPriceKobo,
+    status: 'CONFIRMED'
   };
-  store.bookings.set(booking.id, booking);
-  store.bookingsByReference.set(reference, booking);
+
+  tier.sold += quantity;
+  store.bookingsByReference.set(booking.reference, booking);
+
   return booking;
 }
 
-export function findBookingByReference(store, reference) {
-  return store.bookingsByReference.get(reference);
-}
-
+// Cancels a booking and releases its seats.
 export function cancelBooking(store, reference) {
-  const booking = findBookingByReference(store, reference);
-  if (!booking) throw new DomainError('NOT_FOUND', 'Booking not found');
-  if (!HOLDS_SEATS.has(booking.status)) {
-    throw new DomainError('INVALID_STATE', `A ${booking.status} booking cannot be cancelled`);
+  const booking = store.bookingsByReference.get(reference);
+
+  if (!booking) {
+    throw new DomainError('Booking not found.', 'NOT_FOUND');
   }
-  getTier(store, booking.tierId).sold -= booking.quantity;
-  booking.status = 'cancelled';
+
+  if (booking.status === 'CANCELLED') {
+    throw new DomainError(
+      'This booking has already been cancelled.',
+      'ALREADY_CANCELLED'
+    );
+  }
+
+  const event = store.events.get(booking.eventId);
+  const tier = event?.tiers.get(booking.tierId);
+
+  if (!tier) {
+    throw new DomainError('Ticket tier not found.', 'NOT_FOUND');
+  }
+
+  booking.status = 'CANCELLED';
+  tier.sold -= booking.quantity;
+
+  // Show the next person without removing them from the queue.
+  const nextWaitlistEntry = tier.waitlist.peek();
+
+  return {
+    booking,
+    nextWaitlistEntry
+  };
+}
+
+// Finds a booking by its reference code.
+export function findBookingByReference(store, reference) {
+  const booking = store.bookingsByReference.get(reference);
+
+  if (!booking) {
+    throw new DomainError('Booking not found.', 'NOT_FOUND');
+  }
+
   return booking;
 }
 
-export function joinWaitlist(store, tierId, userId, quantity) {
-  const tier = getTier(store, tierId);
-  requireQuantity(quantity);
-  if (seatsLeft(tier) >= quantity) {
-    throw new DomainError('NOT_SOLD_OUT', 'Seats are available, so book them instead');
-  }
-  const queue = store.waitlists.get(tierId);
-  queue.enqueue({ userId, quantity });
-  return { position: queue.size };
-}
+// Adds an attendee to the FIFO waitlist.
+export function joinWaitlist(store, eventId, tierId, attendeeName) {
+  const event = store.events.get(eventId);
 
-// Strict first-in-first-out: only the person at the head of the line is considered.
-// Discussion question for class: what happens if the head wants 4 seats and only 1 is free?
-export function offerNextOnWaitlist(store, tierId) {
-  const tier = getTier(store, tierId);
-  const queue = store.waitlists.get(tierId);
-  const head = queue.peek();
-  if (!head || seatsLeft(tier) < head.quantity) return undefined;
-  return queue.dequeue();
+  if (!event) {
+    throw new DomainError('Event not found.', 'NOT_FOUND');
+  }
+
+  const tier = event.tiers.get(tierId);
+
+  if (!tier) {
+    throw new DomainError('Ticket tier not found.', 'NOT_FOUND');
+  }
+
+  if (!attendeeName || typeof attendeeName !== 'string') {
+    throw new DomainError('Attendee name is required.', 'VALIDATION');
+  }
+
+  const entry = {
+    id: newId(),
+    attendeeName,
+    joinedAt: new Date().toISOString()
+  };
+
+  tier.waitlist.enqueue(entry);
+
+  return entry;
 }

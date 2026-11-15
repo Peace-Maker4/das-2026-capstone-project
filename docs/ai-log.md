@@ -1,7 +1,9 @@
-# AI log
+# AI log - Build 1
 
-Every time you give an AI tool a significant prompt, add an entry. Three lines each.
-"Nothing was wrong" is allowed, but it is rarely true. Your instructor will read this.
+- I worked with AI to build the main features of the Build 1 project, including bookings, ticket IDs, inventory, waitlist and booking lookup.
+- The code was created using JavaScript Maps, a linked-list queue and Node.js crypto.
+- During my review, I noticed two issues: the ticket price needed to be stored in kobo, and cancelling a booking was removing someone from the waitlist. I corrected both issues.
+
 
 ## Build 2
 

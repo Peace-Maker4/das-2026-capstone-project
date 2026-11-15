@@ -2,49 +2,55 @@
 // enqueue and dequeue are both O(1). With a plain array, shift() has to move
 // every remaining element, which is O(n).
 
-class Node {
-  constructor(value) {
-    this.value = value;
-    this.next = null;
-  }
-}
 
 export class Queue {
   #head = null;
   #tail = null;
   #size = 0;
 
-  get size() {
+  // Add a person to the end of the queue.
+  enqueue(value) {
+    const newNode = {
+      value,
+      next: null
+    };
+
+    if (this.#tail === null) {
+      this.#head = newNode;
+      this.#tail = newNode;
+    } else {
+      this.#tail.next = newNode;
+      this.#tail = newNode;
+    }
+
+    this.#size++;
     return this.#size;
   }
 
-  enqueue(value) {
-    const node = new Node(value);
-    if (this.#tail) {
-      this.#tail.next = node;
-    } else {
-      this.#head = node;
-    }
-    this.#tail = node;
-    this.#size += 1;
-  }
-
+  // Remove and return the person at the front.
   dequeue() {
-    if (!this.#head) return undefined;
-    const { value } = this.#head;
+    if (this.#head === null) {
+      return undefined;
+    }
+
+    const removedValue = this.#head.value;
     this.#head = this.#head.next;
-    if (!this.#head) this.#tail = null;
-    this.#size -= 1;
-    return value;
+
+    if (this.#head === null) {
+      this.#tail = null;
+    }
+
+    this.#size--;
+    return removedValue;
   }
 
+  // View the person at the front without removing them.
   peek() {
-    return this.#head?.value;
+    return this.#head === null ? undefined : this.#head.value;
   }
 
-  toArray() {
-    const items = [];
-    for (let node = this.#head; node; node = node.next) items.push(node.value);
-    return items;
+  // Return the number of people waiting.
+  get size() {
+    return this.#size;
   }
 }
