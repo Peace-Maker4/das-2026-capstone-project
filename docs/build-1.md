@@ -1,4 +1,4 @@
-# Build 1: Domain core in the terminal
+#Build 1: Domain core in the terminal
 
 *Week 4 of the course. You start from an empty folder.*
 
