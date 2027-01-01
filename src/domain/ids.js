@@ -28,3 +28,6 @@ export function newReference(length = 8) {
 
   return reference;
 }
+
+// Backward-compatible name used by bookingService.js.
+export const referenceCode = newReference;

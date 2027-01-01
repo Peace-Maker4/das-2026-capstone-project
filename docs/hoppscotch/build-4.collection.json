@@ -107,7 +107,7 @@
               "active": true
             },
             {
-              "key": "maxPriceCents",
+              "key": "maxPriceKobo",
               "value": "600000",
               "active": true
             },

@@ -21,7 +21,7 @@ async function setUp(repository, { capacity, alreadySold }) {
   const events = createEventService({ repository });
   const bookings = createBookingService({ repository, paymentGateway: createMockPaymentGateway() });
   const event = await events.createEvent('org-1', { title: 'Last Seat Gala', city: 'Lagos', startsAt: '2026-12-05T17:00:00Z' });
-  const tier = await events.addTier('org-1', event.id, { name: 'General', priceCents: 500000, capacity });
+  const tier = await events.addTier('org-1', event.id, { name: 'General', priceKobo: 500000, capacity });
   await events.publishEvent('org-1', event.id);
   for (let i = 0; i < alreadySold; i += 1) await bookings.book(`early-${i}`, { tierId: tier.id, quantity: 1 });
   return { bookings, tier };

@@ -1,7 +1,5 @@
-// A first-in-first-out queue built from a linked list.
-// enqueue and dequeue are both O(1). With a plain array, shift() has to move
-// every remaining element, which is O(n).
 
+// A first-in-first-out queue built from a linked list.
 
 export class Queue {
   #head = null;
@@ -52,5 +50,18 @@ export class Queue {
   // Return the number of people waiting.
   get size() {
     return this.#size;
+  }
+
+  // Return all queued values without removing them.
+  toArray() {
+    const items = [];
+    let current = this.#head;
+
+    while (current !== null) {
+      items.push(current.value);
+      current = current.next;
+    }
+
+    return items;
   }
 }

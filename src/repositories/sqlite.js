@@ -29,7 +29,7 @@ const toTier = (row) =>
     id: row.id,
     eventId: row.event_id,
     name: row.name,
-    priceCents: row.price_cents,
+    priceKobo: row.price_cents,
     capacity: row.capacity,
     sold: row.sold,
   };
@@ -38,12 +38,13 @@ const toBooking = (row) =>
   row &&
   withoutNulls({
     id: row.id,
+    
     reference: row.reference,
     userId: row.user_id,
     eventId: row.event_id,
     tierId: row.tier_id,
     quantity: row.quantity,
-    amountCents: row.amount_cents,
+    amountKobo: row.amount_cents,
     status: row.status,
     chargeId: row.charge_id,
     createdAt: row.created_at,
@@ -127,14 +128,14 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
     },
 
     async insertTier(tier) {
-      sql.insertTier.run(tier.id, tier.eventId, tier.name, tier.priceCents, tier.capacity, tier.sold);
+      sql.insertTier.run(tier.id, tier.eventId, tier.name, tier.priceKobo, tier.capacity, tier.sold);
       return findTier(tier.id);
     },
     async findTier(id) {
       return findTier(id);
     },
     async updateTier(tier) {
-      sql.updateTier.run(tier.name, tier.priceCents, tier.capacity, tier.sold, tier.id);
+      sql.updateTier.run(tier.name, tier.priceKobo, tier.capacity, tier.sold, tier.id);
       return findTier(tier.id);
     },
     async listTiersForEvent(eventId) {
@@ -159,7 +160,7 @@ export function createSqliteRepository({ path, db = openDatabase(path) } = {}) {
         booking.eventId,
         booking.tierId,
         booking.quantity,
-        booking.amountCents,
+        booking.amountKobo,
         booking.status,
         booking.chargeId ?? null,
         booking.createdAt,
