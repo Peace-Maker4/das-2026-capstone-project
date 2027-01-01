@@ -8,14 +8,14 @@
 ## Build 2
 
 ### Prompt 1: Build 2 prompt (docs/build-2.md)
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** I asked AI to guide me through Build 2, especially event searching, filtering, sorting and writing tests.
+- **What came back:** It provided implementation guidance, examples and help with testing.
+- **What was wrong (or "nothing"):** Some suggestions needed adjustments to fit my existing code.
 
 ### Prompt 2:
-- **What I asked:**
-- **What came back:**
-- **What was wrong (or "nothing"):**
+- **What I asked:** I asked AI to help fix the errors I encountered when running my tests.
+- **What came back:** It helped me identify inconsistencies in the currency fields and update the affected files to use kobo.
+- **What was wrong (or "nothing"):** The first changes were incomplete, but after correcting them, all tests passed.
 
 ## Build 3
 

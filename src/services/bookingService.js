@@ -66,7 +66,7 @@ export function createBookingService({ repository, paymentGateway, now = () => n
         eventId: event.id,
         tierId,
         quantity,
-        amountCents: tier.priceCents * quantity,
+        amountKobo: tier.priceKobo * quantity,
         status: 'pending',
         createdAt: now().toISOString(),
       };
@@ -92,7 +92,7 @@ export function createBookingService({ repository, paymentGateway, now = () => n
       // The booking reference is the idempotency key: even if two pay requests
       // race past the check above, the gateway charges only once.
       const charge = await paymentGateway.charge({
-        amountCents: booking.amountCents,
+        amountKobo: booking.amountKobo,
         paymentToken,
         idempotencyKey: booking.reference,
       });

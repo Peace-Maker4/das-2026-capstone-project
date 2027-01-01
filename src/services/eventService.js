@@ -62,14 +62,14 @@ export function createEventService({ repository }) {
 
     async addTier(actorId, eventId, input) {
       const organizerId = requireActor(actorId);
-      const { name, priceCents, capacity } = requireObject(input);
+      const { name, priceKobo, capacity } = requireObject(input);
       await getOwnEvent(organizerId, eventId);
       const tier = {
         id: newId(),
         eventId,
         name: requireText(name, 'name'),
-        // Money is ALWAYS whole cents.
-        priceCents: requireWholeNumber(priceCents, 'priceCents', 0),
+        // Money is ALWAYS whole kobo.
+        priceKobo: requireWholeNumber(priceKobo, 'priceKobo', 0),
         capacity: requireWholeNumber(capacity, 'capacity', 1),
         sold: 0,
       };

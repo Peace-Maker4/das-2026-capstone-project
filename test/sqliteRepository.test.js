@@ -20,7 +20,7 @@ function services(repository) {
 
 async function publishedTier(events, tier = {}) {
   const event = await events.createEvent('org-1', { title: 'Lagos Tech Meetup', city: 'Lagos', startsAt: '2026-12-05T17:00:00Z' });
-  const added = await events.addTier('org-1', event.id, { name: 'General', priceCents: 500000, capacity: 5, ...tier });
+  const added = await events.addTier('org-1', event.id, { name: 'General', priceKobo: 500000, capacity: 5, ...tier });
   await events.publishEvent('org-1', event.id);
   return { event, tier: added };
 }
@@ -58,7 +58,7 @@ describe('SQLite repository', () => {
     const booking = await bookings.book('ada', { tierId: tier.id, quantity: 1 });
     const stored = await repository.findBookingByReference(booking.reference);
     assert.deepEqual(Object.keys(stored).sort(), [
-      'amountCents', 'createdAt', 'eventId', 'id', 'quantity', 'reference', 'status', 'tierId', 'userId',
+      'amountKobo', 'createdAt', 'eventId', 'id', 'quantity', 'reference', 'status', 'tierId', 'userId',
     ]);
     assert.equal(await repository.findTier('missing'), undefined);
     repository.close();

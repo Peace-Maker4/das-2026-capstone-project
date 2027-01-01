@@ -18,7 +18,7 @@ function searchCriteria(query) {
     city: query.city,
     from: query.from,
     to: query.to,
-    maxPriceCents: toNumber(query.maxPriceCents),
+    maxPriceKobo: toNumber(query.maxPriceKobo),
     onlyAvailable: query.onlyAvailable === 'true' || query.onlyAvailable === '1',
   };
 }

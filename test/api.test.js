@@ -70,7 +70,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
     async function addTier(eventId, tier = {}) {
       const result = await call('POST', `/api/events/${eventId}/tiers`, {
         user: ORGANIZER,
-        body: { name: 'General', priceCents: 500000, capacity: 100, ...tier },
+        body: { name: 'General', priceKobo: 500000, capacity: 100, ...tier },
       });
       assert.equal(result.status, 201);
       return result.body;
@@ -133,18 +133,18 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
     describe('S03 add ticket tiers', () => {
       it('saves a tier with 0 sold and every seat left', async () => {
         const event = await createEvent();
-        const tier = await addTier(event.id, { name: 'General', priceCents: 500000, capacity: 100 });
+        const tier = await addTier(event.id, { name: 'General', priceKobo: 500000, capacity: 100 });
         assert.equal(tier.sold, 0);
         assert.equal(tier.seatsLeft, 100);
-        assert.equal(tier.priceCents, 500000);
+        assert.equal(tier.priceKobo, 500000);
       });
 
       it('rejects a price that is not a whole number, or a capacity below 1', async () => {
         const event = await createEvent();
         for (const body of [
-          { name: 'VIP', priceCents: 199.99, capacity: 5 },
-          { name: 'VIP', priceCents: '500', capacity: 5 },
-          { name: 'VIP', priceCents: 500, capacity: 0 },
+          { name: 'VIP', priceKobo: 199.99, capacity: 5 },
+          { name: 'VIP', priceKobo: '500', capacity: 5 },
+          { name: 'VIP', priceKobo: 500, capacity: 0 },
         ]) {
           assertError(await call('POST', `/api/events/${event.id}/tiers`, { user: ORGANIZER, body }), 400, 'VALIDATION');
         }
@@ -153,7 +153,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
       it('rejects an event id that does not exist with NOT_FOUND', async () => {
         const result = await call('POST', '/api/events/no-such-event/tiers', {
           user: ORGANIZER,
-          body: { name: 'General', priceCents: 100, capacity: 1 },
+          body: { name: 'General', priceKobo: 100, capacity: 1 },
         });
         assertError(result, 404, 'NOT_FOUND');
       });
@@ -162,7 +162,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         const event = await createEvent();
         const result = await call('POST', `/api/events/${event.id}/tiers`, {
           user: ADA,
-          body: { name: 'General', priceCents: 100, capacity: 1 },
+          body: { name: 'General', priceKobo: 100, capacity: 1 },
         });
         assertError(result, 403, 'FORBIDDEN');
       });
@@ -198,9 +198,9 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
 
     describe('S05 search, filter and sort', () => {
       beforeEach(async () => {
-        await publishedEventWithTier({ priceCents: 300000 }, { title: 'Lagos Tech Meetup', city: 'Lagos', startsAt: '2026-12-05T17:00:00Z' });
-        await publishedEventWithTier({ priceCents: 100000 }, { title: 'Abuja Jazz Night', city: 'Abuja', startsAt: '2026-12-05T19:00:00Z' });
-        await publishedEventWithTier({ priceCents: 900000 }, { title: 'Lagos Art Fair', city: 'Lagos', startsAt: '2026-12-05T17:00:00Z' });
+        await publishedEventWithTier({ priceKobo: 300000 }, { title: 'Lagos Tech Meetup', city: 'Lagos', startsAt: '2026-12-05T17:00:00Z' });
+        await publishedEventWithTier({ priceKobo: 100000 }, { title: 'Abuja Jazz Night', city: 'Abuja', startsAt: '2026-12-05T19:00:00Z' });
+        await publishedEventWithTier({ priceKobo: 900000 }, { title: 'Lagos Art Fair', city: 'Lagos', startsAt: '2026-12-05T17:00:00Z' });
       });
 
       const titles = (result) => result.body.events.map((event) => event.title);
@@ -214,7 +214,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
       });
 
       it('filters by maximum price and sorts cheapest first', async () => {
-        assert.deepEqual(titles(await call('GET', '/api/events?maxPriceCents=500000&sort=price')), [
+        assert.deepEqual(titles(await call('GET', '/api/events?maxPriceKobo=500000&sort=price')), [
           'Abuja Jazz Night',
           'Lagos Tech Meetup',
         ]);
@@ -233,7 +233,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
         assert.equal(titles(await call('GET', '/api/events?to=2026-12-04')).length, 0);
       });
 
-      for (const query of ['from=yesterday', 'maxPriceCents=12.5', 'maxPriceCents=abc', 'sort=random']) {
+      for (const query of ['from=yesterday', 'maxPriceKobo=12.5', 'maxPriceKobo=abc', 'sort=random']) {
         it(`rejects ${query} with VALIDATION`, async () => {
           assertError(await call('GET', `/api/events?${query}`), 400, 'VALIDATION');
         });
@@ -242,12 +242,12 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
 
     describe('S06 book tickets', () => {
       it('creates a pending booking priced in whole cents and reduces the seats left', async () => {
-        const { event, tier } = await publishedEventWithTier({ priceCents: 2500, capacity: 3 });
+        const { event, tier } = await publishedEventWithTier({ priceKobo: 2500, capacity: 3 });
         const result = await book(ADA, tier.id, 2);
         assert.equal(result.status, 201);
         assert.equal(result.body.status, 'pending');
         assert.equal(result.body.quantity, 2);
-        assert.equal(result.body.amountCents, 5000);
+        assert.equal(result.body.amountKobo, 5000);
         assert.match(result.body.reference, /^[A-Z2-9]{8}$/);
         assert.equal('userId' in result.body, false);
 
@@ -279,7 +279,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
 
     describe('S07 pay for a booking (mock payment)', () => {
       async function pendingBooking() {
-        const { tier } = await publishedEventWithTier({ priceCents: 2500, capacity: 5 });
+        const { tier } = await publishedEventWithTier({ priceKobo: 2500, capacity: 5 });
         return (await book(ADA, tier.id, 2)).body;
       }
 

@@ -21,7 +21,7 @@ export function createMockPaymentGateway({ delayMs = 0 } = {}) {
   let chargeCount = 0;
 
   return {
-    async charge({ amountCents, paymentToken, idempotencyKey }) {
+    async charge({ amountKobo, paymentToken, idempotencyKey }) {
       if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs));
 
       const previous = chargesByKey.get(idempotencyKey);
@@ -32,7 +32,7 @@ export function createMockPaymentGateway({ delayMs = 0 } = {}) {
       }
 
       chargeCount += 1;
-      const result = { status: 'succeeded', chargeId: `ch_${newId()}`, amountCents };
+      const result = { status: 'succeeded', chargeId: `ch_${newId()}`, amountKobo };
       chargesByKey.set(idempotencyKey, result);
       return result;
     },

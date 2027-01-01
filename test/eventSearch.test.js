@@ -25,17 +25,17 @@ describe('event search', () => {
       return { event, created };
     };
 
-    make('Jazz Night', 'Lagos', '2026-12-10T19:00:00Z', [{ name: 'GA', priceCents: 3000, capacity: 50 }]);
+    make('Jazz Night', 'Lagos', '2026-12-10T19:00:00Z', [{ name: 'GA', priceKobo: 3000, capacity: 50 }]);
     make('Tech Summit', 'Abuja', '2026-12-05T09:00:00Z', [
-      { name: 'GA', priceCents: 10000, capacity: 100 },
-      { name: 'VIP', priceCents: 25000, capacity: 10 },
+      { name: 'GA', priceKobo: 10000, capacity: 100 },
+      { name: 'VIP', priceKobo: 25000, capacity: 10 },
     ]);
-    make('Food Fair', 'Lagos', '2026-12-05T12:00:00Z', [{ name: 'Entry', priceCents: 0, capacity: 500 }]);
+    make('Food Fair', 'Lagos', '2026-12-05T12:00:00Z', [{ name: 'Entry', priceKobo: 0, capacity: 500 }]);
     const sold = make('Sold Out Gig', 'Ibadan', '2026-12-20T20:00:00Z', [
-      { name: 'GA', priceCents: 5000, capacity: 2 },
+      { name: 'GA', priceKobo: 5000, capacity: 2 },
     ]);
     bookTickets(store, sold.created[0].id, 'u1', 2);
-    make('Secret Draft', 'Lagos', '2026-12-01T10:00:00Z', [{ name: 'GA', priceCents: 100, capacity: 5 }], {
+    make('Secret Draft', 'Lagos', '2026-12-01T10:00:00Z', [{ name: 'GA', priceKobo: 100, capacity: 5 }], {
       publish: false,
     });
 
@@ -49,7 +49,7 @@ describe('event search', () => {
 
   it('summarises price and seats across tiers', () => {
     const summit = summaries.find((e) => e.title === 'Tech Summit');
-    assert.equal(summit.minPriceCents, 10000);
+    assert.equal(summit.minPriceKobo, 10000);
     assert.equal(summit.seatsLeft, 110);
   });
 
@@ -64,8 +64,8 @@ describe('event search', () => {
     });
 
     it('by maximum price, including free events', () => {
-      assert.deepEqual(titles(filterEvents(summaries, { maxPriceCents: 3000 })).sort(), ['Food Fair', 'Jazz Night']);
-      assert.deepEqual(titles(filterEvents(summaries, { maxPriceCents: 0 })), ['Food Fair']);
+      assert.deepEqual(titles(filterEvents(summaries, { maxPriceKobo: 3000 })).sort(), ['Food Fair', 'Jazz Night']);
+      assert.deepEqual(titles(filterEvents(summaries, { maxPriceKobo: 0 })), ['Food Fair']);
     });
 
     it('by date range, where a date-only "to" includes the whole day', () => {
@@ -79,7 +79,7 @@ describe('event search', () => {
 
     it('rejects nonsense input', () => {
       assert.throws(() => filterEvents(summaries, { from: 'yesterday-ish' }), DomainError);
-      assert.throws(() => filterEvents(summaries, { maxPriceCents: -5 }), DomainError);
+      assert.throws(() => filterEvents(summaries, { maxPriceKobo: -5 }), DomainError);
     });
   });
 

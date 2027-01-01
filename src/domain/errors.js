@@ -1,13 +1,14 @@
-// One error type for every "expected" failure: bad input, sold out, not found...
-// The `code` is stable and machine-readable. The `message` is for humans.
-// Later builds map each code to an HTTP status in one place.
-
 export class DomainError extends Error {
-  constructor(message, code) {
-    super(message);
+  constructor(first, second) {
+    const firstIsCode =
+      typeof first === 'string' &&
+      /^[A-Z][A-Z0-9_]*$/.test(first);
 
+    const message = firstIsCode ? second : first;
+    const code = firstIsCode ? first : second;
+
+    super(message);
     this.name = 'DomainError';
     this.code = code;
   }
 }
-
