@@ -241,7 +241,7 @@ for (const [name, makeRepository] of Object.entries(REPOSITORIES)) {
     });
 
     describe('S06 book tickets', () => {
-      it('creates a pending booking priced in whole cents and reduces the seats left', async () => {
+      it('creates a pending booking priced in whole kobo and reduces the seats left', async () => {
         const { event, tier } = await publishedEventWithTier({ priceKobo: 2500, capacity: 3 });
         const result = await book(ADA, tier.id, 2);
         assert.equal(result.status, 201);

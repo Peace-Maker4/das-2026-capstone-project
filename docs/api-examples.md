@@ -50,12 +50,12 @@ EVENT_ID=paste-the-id-here
 
 ## 2. Add a ticket tier (organizer)
 
-`priceCents` is whole cents (or kobo): 500000 is 5,000.00.
+`priceKobo\` is whole cents (or kobo): 500000 is 5,000.00.
 
 ```bash
 curl -s -X POST http://localhost:3000/api/events/$EVENT_ID/tiers \
   -H 'content-type: application/json' -H 'x-user-id: org-1' \
-  -d '{"name":"General","priceCents":500000,"capacity":100}'
+  -d '{"name":"General","priceKobo\":500000,"capacity":100}'
 ```
 
 `201` with the tier, `sold: 0` and `seatsLeft: 100`. Copy its id:
@@ -83,11 +83,11 @@ curl -s -X POST http://localhost:3000/api/events/$EVENT_ID/unpublish -H 'x-user-
 ## 4. Search published events (anyone)
 
 All query parameters are optional: `q` (title or venue), `city`, `from`, `to`
-(a date-only `to` includes the whole day), `maxPriceCents`, `onlyAvailable=true`,
+(a date-only `to` includes the whole day), `maxpriceKobo\`, `onlyAvailable=true`,
 and `sort` = `date` (default), `price` or `availability`.
 
 ```bash
-curl -s 'http://localhost:3000/api/events?city=lagos&maxPriceCents=600000&sort=price'
+curl -s 'http://localhost:3000/api/events?city=lagos&maxpriceKobo\=600000&sort=price'
 ```
 
 `200` with `{"events":[...]}`. Drafts are never listed.
@@ -108,7 +108,7 @@ curl -s -X POST http://localhost:3000/api/bookings \
   -d "{\"tierId\":\"$TIER_ID\",\"quantity\":2}"
 ```
 
-`201` with a `pending` booking, its `amountCents` and its `reference`. Copy the reference:
+`201` with a `pending` booking, its `amountKobo` and its `reference`. Copy the reference:
 
 ```bash
 REF=paste-the-reference-here
