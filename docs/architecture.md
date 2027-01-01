@@ -44,7 +44,7 @@ erDiagram
     string id PK
     string event_id FK
     string name
-    integer price_cents
+    integer price_kobo
     integer capacity
     integer sold
   }
@@ -54,7 +54,7 @@ erDiagram
     string tier_id FK
     string reference
     integer quantity
-    integer amount_cents
+    integer amount_kobo
     string status
     datetime created_at
   }
